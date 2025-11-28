@@ -1,0 +1,608 @@
+<!-- Chosen Palette: Deep Blue, White, and Gold (Trust, Professionalism, Excellence) -->
+<!-- Application Structure Plan: 
+    The SPA is structured as a vertical scrolling narrative ("The Visionary Path") with a sticky navigation bar for quick access. 
+    1. **Hero Section:** Establishes the candidate and the core "Why" (Vision Rationale).
+    2. **Strategic Dashboard (Interactive):** A high-level overview of the 4 Pillars (Admin, Grants, Academic, Religious) acting as a navigation hub.
+    3. **The Administrative Foundation:** Focuses on structure. Visualized with a Chart.js Bar chart showing the "Annual Plan Lifecycle".
+    4. **The Grants Gateway:** Focuses on opportunity. Visualized with a Chart.js Doughnut chart emphasizing the diverse skills of the "Grants Committee".
+    5. **The Academic Core:** The heart of the vision. Visualized with a Radar chart comparing "Current Status" vs. "Vision Goal" across key metrics. Includes an interactive grid for the 7 projects.
+    6. **Religious & Community:** A calm, card-based section for spiritual and community support.
+    7. **Commitment Simulator:** An interactive toggle ("Win" vs. "Not Win") that demonstrates the candidate's unconditional commitment to the project's success.
+    
+    This structure was chosen to move from the abstract (Vision) to the concrete (Execution) and finally to the personal commitment, mirroring the persuasive flow of the source report.
+-->
+<!-- Visualization & Content Choices:
+    1. **Admin Lifecycle Chart (Bar):** Goal: Inform. Shows the weight/time allocation for Planning, Referendum, and Execution. Justification: Visualizes the "Annual Plan" concept concretely. Library: Chart.js.
+    2. **Committee Composition Chart (Doughnut):** Goal: Organize. Breaks down the ideal skill set for the Grants Committee (not just union members). Justification: Highlights the "Competence over Position" philosophy. Library: Chart.js.
+    3. **Academic Impact Radar:** Goal: Compare. Contrasts a standard union approach with this specific vision across 5 dimensions (Partnerships, Training, Competitions, etc.). Justification: Quantifies the "Impact" mentioned in the source. Library: Chart.js.
+    4. **Commitment Toggle:** Goal: Change/Engage. User toggles election result, output message confirms "Project Execution" regardless. Justification: Interactive storytelling of the "What If" section. Method: Vanilla JS + DOM manipulation.
+    CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+-->
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الرؤية الانتخابية - أحمد العاقل</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 600px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 300px; 
+            max-height: 400px; 
+        }
+        @media (min-width: 768px) { .chart-container { height: 350px; } }
+        
+        .card-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #1e3a8a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #172554; }
+
+        .gold-text { color: #d97706; }
+        .blue-bg { background-color: #1e3a8a; }
+        .gold-bg { background-color: #fbbf24; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        deepBlue: '#1e3a8a',
+                        royalGold: '#fbbf24',
+                        lightGrey: '#f3f4f6',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-md shadow-md border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl font-bold text-deepBlue">الرؤية الانتخابية 🗳️</span>
+                </div>
+                <div class="hidden md:flex space-x-8 space-x-reverse">
+                    <a href="#home" class="text-gray-700 hover:text-deepBlue px-3 py-2 rounded-md font-medium">الرئيسية</a>
+                    <a href="#admin" class="text-gray-700 hover:text-deepBlue px-3 py-2 rounded-md font-medium">الإداري</a>
+                    <a href="#grants" class="text-gray-700 hover:text-deepBlue px-3 py-2 rounded-md font-medium">المنح</a>
+                    <a href="#academic" class="text-gray-700 hover:text-deepBlue px-3 py-2 rounded-md font-medium">الأكاديمي</a>
+                    <a href="#commitment" class="text-gray-700 hover:text-deepBlue px-3 py-2 rounded-md font-medium">الالتزام</a>
+                </div>
+                <!-- Mobile menu button -->
+                <div class="md:hidden flex items-center">
+                    <button id="mobile-menu-btn" class="text-gray-700 hover:text-deepBlue focus:outline-none">
+                        ☰
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
+            <a href="#home" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">الرئيسية</a>
+            <a href="#admin" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">الإداري</a>
+            <a href="#grants" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">المنح</a>
+            <a href="#academic" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">الأكاديمي</a>
+            <a href="#commitment" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">الالتزام</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="relative bg-deepBlue text-white overflow-hidden">
+        <div class="absolute inset-0 opacity-10 pattern-dots"></div>
+        <div class="max-w-7xl mx-auto px-4 py-20 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center">
+            <div class="md:w-1/2 mb-10 md:mb-0 text-center md:text-right">
+                <h2 class="text-gold-400 font-bold text-xl mb-2">اتحاد الطلاب اليمنيين – جامعة البخاري</h2>
+                <h1 class="text-4xl md:text-6xl font-extrabold mb-6 leading-tight">
+                    رؤية <span class="text-yellow-400">واقعية</span><br> لأثر <span class="text-yellow-400">مستدام</span>
+                </h1>
+                <p class="text-lg text-gray-200 mb-8 max-w-2xl">
+                    مشروع عملي مبني على الاحتياج الحقيقي، يهدف لنقل العمل الطلابي من العشوائية إلى المؤسسية، ومن الجهود الفردية إلى العمل الجماعي المنظم.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
+                    <a href="#academic" class="bg-yellow-500 text-deepBlue font-bold py-3 px-8 rounded-full shadow-lg hover:bg-yellow-400 transition">استكشف الرؤية</a>
+                    <a href="#commitment" class="border-2 border-white text-white font-bold py-3 px-8 rounded-full hover:bg-white hover:text-deepBlue transition">لماذا هذا المشروع؟</a>
+                </div>
+            </div>
+            <div class="md:w-1/2 flex justify-center">
+                <div class="bg-white/10 p-8 rounded-2xl backdrop-blur-sm border border-white/20 shadow-2xl max-w-md w-full">
+                    <h3 class="text-xl font-bold mb-4 text-center">المرشح: أحمد العاقل</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center bg-white/10 p-3 rounded-lg">
+                            <span class="text-2xl ml-3">🎯</span>
+                            <div>
+                                <h4 class="font-bold text-sm">الهدف</h4>
+                                <p class="text-xs text-gray-300">معالجة العشوائية وبناء مؤسسة قوية.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center bg-white/10 p-3 rounded-lg">
+                            <span class="text-2xl ml-3">🏗️</span>
+                            <div>
+                                <h4 class="font-bold text-sm">المنهجية</h4>
+                                <p class="text-xs text-gray-300">جوانب ← مشاريع ← مهام تنفيذية.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pillars Dashboard (Navigation Hub) -->
+    <section class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-900">ركائز الرؤية الانتخابية</h2>
+                <p class="mt-4 text-gray-600">هيكل متكامل يغطي كافة جوانب الحياة الطلابية</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Admin Card -->
+                <div onclick="document.getElementById('admin').scrollIntoView({behavior: 'smooth'})" class="cursor-pointer bg-gray-50 rounded-xl p-6 border border-gray-100 card-hover group">
+                    <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-blue-600 transition-colors">
+                        <span class="text-2xl group-hover:text-white transition-colors">⚙️</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">الجانب الإداري</h3>
+                    <p class="text-gray-600 text-sm">التخطيط السنوي، إدارة الطوارئ، والتوثيق المؤسسي.</p>
+                </div>
+                <!-- Grants Card -->
+                <div onclick="document.getElementById('grants').scrollIntoView({behavior: 'smooth'})" class="cursor-pointer bg-gray-50 rounded-xl p-6 border border-gray-100 card-hover group">
+                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-green-600 transition-colors">
+                        <span class="text-2xl group-hover:text-white transition-colors">🤝</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">جانب المنح</h3>
+                    <p class="text-gray-600 text-sm">تحسين العلاقات، نشر الفرص، ولجنة خبراء متخصصة.</p>
+                </div>
+                <!-- Academic Card -->
+                <div onclick="document.getElementById('academic').scrollIntoView({behavior: 'smooth'})" class="cursor-pointer bg-gray-50 rounded-xl p-6 border border-gray-100 card-hover group">
+                    <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-yellow-600 transition-colors">
+                        <span class="text-2xl group-hover:text-white transition-colors">🎓</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">الجانب الأكاديمي</h3>
+                    <p class="text-gray-600 text-sm">شراكات، ربط بالخبراء، وتفعيل لجان التخصص.</p>
+                </div>
+                <!-- Religious Card -->
+                <div onclick="document.getElementById('religious').scrollIntoView({behavior: 'smooth'})" class="cursor-pointer bg-gray-50 rounded-xl p-6 border border-gray-100 card-hover group">
+                    <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-purple-600 transition-colors">
+                        <span class="text-2xl group-hover:text-white transition-colors">🕌</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">الجانب الديني</h3>
+                    <p class="text-gray-600 text-sm">تعزيز الأنشطة، استضافة دعاة، والدعم الروحي.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 1. Administrative Section -->
+    <section id="admin" class="py-16 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row gap-12 items-center">
+                <div class="lg:w-1/2">
+                    <div class="flex items-center mb-4">
+                        <span class="text-3xl mr-2">📊</span>
+                        <h2 class="text-3xl font-bold text-deepBlue">أولاً: الجانب الإداري</h2>
+                    </div>
+                    <p class="text-gray-600 mb-6">
+                        الهدف هو الانتقال من ردود الأفعال إلى التخطيط المسبق. نركز على إنشاء إطار عمل مؤسسي يضمن استمرارية الاتحاد بقوة بغض النظر عن الأشخاص.
+                    </p>
+                    
+                    <div class="space-y-4">
+                        <div class="bg-white p-4 rounded-lg shadow-sm border-r-4 border-deepBlue">
+                            <h4 class="font-bold text-lg">1. الخطة السنوية الشاملة</h4>
+                            <p class="text-sm text-gray-600">خطة توضع بداية العام، تناقشها جميع الهيئات، ويتم اعتمادها باستفتاء طلابي لتصبح الدستور العملي للسنة.</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm border-r-4 border-red-500">
+                            <h4 class="font-bold text-lg">2. إدارة الطوارئ</h4>
+                            <p class="text-sm text-gray-600">التعامل بذكاء مع الأزمات دون تعطيل الخطة الأساسية، ودمج الحلول الطارئة ضمن المشاريع المستدامة.</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm border-r-4 border-green-500">
+                            <h4 class="font-bold text-lg">3. التوثيق والمؤسسية</h4>
+                            <p class="text-sm text-gray-600">إنشاء ملفات إجراءات قياسية (SOPs) وقاعدة بيانات تضمن أن يبدأ الاتحاد القادم من حيث انتهينا، لا من الصفر.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="lg:w-1/2 w-full">
+                    <div class="bg-white p-6 rounded-2xl shadow-lg">
+                        <h3 class="text-center font-bold text-gray-700 mb-4">دورة حياة الخطة السنوية</h3>
+                        <div class="chart-container">
+                            <canvas id="adminChart"></canvas>
+                        </div>
+                        <p class="text-center text-xs text-gray-400 mt-2">توزيع الجهد والوقت لضمان الشفافية والمشاركة</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Grants Section -->
+    <section id="grants" class="py-16 bg-white border-t border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <div class="inline-flex items-center justify-center p-3 bg-green-100 rounded-full mb-4">
+                    <span class="text-2xl">🌍</span>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-900">ثانياً: جانب المنح</h2>
+                <p class="max-w-2xl mx-auto mt-4 text-gray-600">توسيع الفرص وزيادة نسبة القبول من خلال الاحترافية في التقديم والتواصل.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <div class="w-full">
+                     <div class="bg-gray-50 p-6 rounded-2xl shadow-inner">
+                        <h3 class="text-center font-bold text-gray-700 mb-4">كفاءات لجنة المنح المقترحة</h3>
+                        <div class="chart-container">
+                            <canvas id="grantsChart"></canvas>
+                        </div>
+                        <p class="text-center text-xs text-gray-500 mt-4 bg-white p-2 rounded">
+                            ⚠️ ملاحظة هامة: أعضاء اللجنة ليسوا بالضرورة من طلاب الاتحاد، بل يتم اختيارهم بناءً على الخبرة في التقديم والمقابلات.
+                        </p>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-deepBlue flex items-center justify-center text-white font-bold">1</div>
+                        <div class="mr-4">
+                            <h4 class="text-lg font-bold">تحسين العلاقة مع الجامعة</h4>
+                            <p class="text-gray-600 text-sm">فتح قنوات تواصل مباشرة لزيادة مقاعد الطلاب اليمنيين.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-deepBlue flex items-center justify-center text-white font-bold">2</div>
+                        <div class="mr-4">
+                            <h4 class="text-lg font-bold">النشر الواسع</h4>
+                            <p class="text-gray-600 text-sm">ضمان وصول إعلانات المنح لكل طالب يمني مستحق في المجتمع.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 h-10 w-10 rounded-full bg-deepBlue flex items-center justify-center text-white font-bold">3</div>
+                        <div class="mr-4">
+                            <h4 class="text-lg font-bold">الدعم الفني المباشر</h4>
+                            <p class="text-gray-600 text-sm">شرح الخطوات، إنشاء مجموعات دعم (واتساب/تليجرام)، والرد السريع على الاستفسارات.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Academic Section (The Core) -->
+    <section id="academic" class="py-16 bg-deepBlue text-white relative">
+        <div class="absolute inset-0 opacity-5 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-10 border-b border-white/20 pb-6">
+                <div>
+                    <h2 class="text-3xl font-bold text-yellow-400 mb-2">ثالثاً: الجانب الأكاديمي</h2>
+                    <blockquote class="text-xl italic text-gray-200">"نحن هنا للدراسة، فالجانب الأكاديمي يجب أن يكون الأكثر تأثيراً."</blockquote>
+                </div>
+                <div class="mt-4 md:mt-0">
+                    <span class="bg-white/10 px-4 py-2 rounded-full text-sm">7 مشاريع استراتيجية</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+                <!-- Radar Chart -->
+                <div class="lg:col-span-1 bg-white/5 p-6 rounded-2xl backdrop-blur-sm border border-white/10">
+                    <h3 class="text-center font-bold mb-4 text-white">الأثر المتوقع للرؤية</h3>
+                    <div class="chart-container">
+                        <canvas id="academicChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <span class="inline-block w-3 h-3 bg-gray-400 rounded-full mr-1"></span> <span class="text-xs text-gray-300">الوضع التقليدي</span>
+                        <span class="inline-block w-3 h-3 bg-yellow-500 rounded-full mr-1 ml-2"></span> <span class="text-xs text-gray-300">رؤية 2024</span>
+                    </div>
+                </div>
+
+                <!-- Projects Grid -->
+                <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-white text-gray-800 p-5 rounded-xl hover:bg-yellow-50 transition duration-300">
+                        <div class="text-2xl mb-2">🔗</div>
+                        <h4 class="font-bold mb-1">الربط مع الخبراء</h4>
+                        <p class="text-xs text-gray-600">جسور تواصل مع محترفين في التقنية والإدارة لتقديم استشارات وورش عمل.</p>
+                    </div>
+                    <div class="bg-white text-gray-800 p-5 rounded-xl hover:bg-yellow-50 transition duration-300">
+                        <div class="text-2xl mb-2">🏢</div>
+                        <h4 class="font-bold mb-1">الشراكات العلمية</h4>
+                        <p class="text-xs text-gray-600">تعاون مع الجامعة وجهات خارجية لمعالجة أسباب تعثر الطلاب.</p>
+                    </div>
+                    <div class="bg-white text-gray-800 p-5 rounded-xl hover:bg-yellow-50 transition duration-300">
+                        <div class="text-2xl mb-2">⚡</div>
+                        <h4 class="font-bold mb-1">تفعيل لجان التخصص</h4>
+                        <p class="text-xs text-gray-600">الكنز المنسي. تفعيلها لتقديم ملخصات، مراجعات، وجلسات Q&A.</p>
+                    </div>
+                    <div class="bg-white text-gray-800 p-5 rounded-xl hover:bg-yellow-50 transition duration-300">
+                        <div class="text-2xl mb-2">🏆</div>
+                        <h4 class="font-bold mb-1">المسابقات الأكاديمية</h4>
+                        <p class="text-xs text-gray-600">خلق جو تنافسي ممتع يكسر الروتين الدراسي.</p>
+                    </div>
+                    <div class="bg-white text-gray-800 p-5 rounded-xl hover:bg-yellow-50 transition duration-300">
+                        <div class="text-2xl mb-2">🎁</div>
+                        <h4 class="font-bold mb-1">استغلال الميزات</h4>
+                        <p class="text-xs text-gray-600">تعريف الطلاب بالفرص (اختبارات دولية مجانية، تدريب مدعوم).</p>
+                    </div>
+                    <div class="bg-white text-gray-800 p-5 rounded-xl hover:bg-yellow-50 transition duration-300">
+                        <div class="text-2xl mb-2">🌟</div>
+                        <h4 class="font-bold mb-1">تكريم المتفوقين</h4>
+                        <p class="text-xs text-gray-600">رسالة واضحة: "الاتحاد يرى جهودكم ويقدرها".</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Highlight Project -->
+            <div class="bg-gradient-to-r from-yellow-500 to-orange-500 rounded-2xl p-6 text-center shadow-lg transform hover:scale-[1.01] transition">
+                <h3 class="text-2xl font-bold text-white mb-2">🚀 القمة الأكاديمية (Academic Summit)</h3>
+                <p class="text-white/90">مشروع سنوي ضخم لاستضافة مدربين أكفاء وتقديم ورش احترافية نوعية.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Religious & Other Aspects -->
+    <section id="religious" class="py-16 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <!-- Religious -->
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                        <span class="bg-purple-100 p-2 rounded-lg ml-3">🕌</span>
+                        رابعاً: الجانب الديني
+                    </h2>
+                    <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+                        <div class="flex items-center">
+                            <span class="text-green-500 ml-3">✔</span>
+                            <p class="text-gray-700">دعم وتنظيم الأنشطة القائمة حالياً.</p>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-green-500 ml-3">✔</span>
+                            <p class="text-gray-700">استضافة دعاة ومحاضرين موثوقين (لقاءات شهرية).</p>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-green-500 ml-3">✔</span>
+                            <p class="text-gray-700">الدعم الروحي في الأزمات ونشر روح الأخوة.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Others -->
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                        <span class="bg-pink-100 p-2 rounded-lg ml-3">✨</span>
+                        جوانب تتطلب التخصص
+                    </h2>
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <p class="text-gray-600 mb-4 text-sm">نؤمن بالتخصص، ولذلك سنعقد جلسات خاصة لتطوير الجوانب التالية مع أهل الشأن:</p>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-sm font-medium">الجانب الثقافي</span>
+                            <span class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-sm font-medium">الجانب الرياضي</span>
+                            <span class="px-3 py-1 bg-pink-50 text-pink-600 rounded-full text-sm font-medium">جانب الطالبات (خصوصية تامة)</span>
+                            <span class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-sm font-medium">الإعلام</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Commitment Section (The Interactive Finale) -->
+    <section id="commitment" class="py-20 bg-white text-center">
+        <div class="max-w-4xl mx-auto px-4">
+            <h2 class="text-4xl font-bold text-deepBlue mb-6">السؤال الأهم: ماذا لو لم أفز؟</h2>
+            <p class="text-lg text-gray-600 mb-10">
+                الهدف هو إنجاز العمل، وليس المنصب. جرب التبديل لترى التزامي:
+            </p>
+
+            <div class="bg-gray-50 p-8 rounded-3xl shadow-lg border border-gray-200 inline-block w-full max-w-2xl">
+                <!-- Toggle UI -->
+                <div class="flex justify-center items-center mb-8 gap-4">
+                    <span id="label-lose" class="text-gray-400 font-bold text-xl transition duration-300">لم أفز بالانتخابات</span>
+                    <div class="relative inline-block w-16 h-8 align-middle select-none transition duration-200 ease-in">
+                        <input type="checkbox" name="toggle" id="election-toggle" class="toggle-checkbox absolute block w-8 h-8 rounded-full bg-white border-4 appearance-none cursor-pointer transition-transform duration-300 border-gray-300 left-0 checked:translate-x-full checked:border-deepBlue"/>
+                        <label for="election-toggle" class="toggle-label block overflow-hidden h-8 rounded-full bg-gray-300 cursor-pointer transition-colors duration-300 peer-checked:bg-deepBlue"></label>
+                    </div>
+                    <span id="label-win" class="text-deepBlue font-bold text-xl transition duration-300">فزت بالانتخابات</span>
+                </div>
+
+                <!-- Result Box -->
+                <div id="result-box" class="bg-white p-6 rounded-xl border-2 border-deepBlue transition-all duration-500 transform">
+                    <h3 id="result-title" class="text-2xl font-bold text-deepBlue mb-2">النتيجة: تنفيذ المشروع</h3>
+                    <p id="result-desc" class="text-gray-600">سأقوم بتنفيذ الخطة بنفسي وبصلاحيات كاملة لضمان أقصى سرعة وكفاءة.</p>
+                </div>
+            </div>
+
+            <div class="mt-12">
+                <p class="italic text-gray-500 mb-6">"الرؤية تُنفَّذ... لا يهم من ينفّذها."</p>
+                <button class="bg-deepBlue text-white font-bold py-4 px-10 rounded-full shadow-xl hover:bg-blue-800 transition transform hover:scale-105">
+                    ادعم هذا المشروع 🤝
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-400 py-8 text-center">
+        <p>&copy; 2025-2026 الرؤية الانتخابية-أحمد العاقل.</p>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- 1. Navigation Logic ---
+        const mobileBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        mobileBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // --- 2. Chart.js Implementations ---
+        Chart.defaults.font.family = "'Tajawal', sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        // Admin Chart: Annual Plan Lifecycle
+        const ctxAdmin = document.getElementById('adminChart').getContext('2d');
+        new Chart(ctxAdmin, {
+            type: 'bar',
+            data: {
+                labels: ['التخطيط', 'النقاش', 'الاستفتاء', 'التنفيذ', 'التوثيق'],
+                datasets: [{
+                    label: 'أهمية المرحلة',
+                    data: [20, 15, 10, 40, 15],
+                    backgroundColor: [
+                        '#94a3b8', '#64748b', '#fbbf24', '#1e3a8a', '#10b981'
+                    ],
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const descriptions = [
+                                    'وضع مسودة شاملة في بداية السنة',
+                                    'عرض المسودة على الهيئات للمراجعة',
+                                    'موافقة الطلاب لضمان الشرعية',
+                                    'العمل الجاد طوال السنة',
+                                    'حفظ النتائج للمستقبل'
+                                ];
+                                return descriptions[context.dataIndex];
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: { display: false },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // Grants Chart: Committee Skills
+        const ctxGrants = document.getElementById('grantsChart').getContext('2d');
+        new Chart(ctxGrants, {
+            type: 'doughnut',
+            data: {
+                labels: ['خبرة التقديم', 'مهارات المقابلة', 'تجهيز الملفات', 'فهم الشروط'],
+                datasets: [{
+                    data: [35, 25, 20, 20],
+                    backgroundColor: [
+                        '#1e3a8a', '#fbbf24', '#3b82f6', '#93c5fd'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        // Academic Chart: Radar Comparison
+        const ctxAcademic = document.getElementById('academicChart').getContext('2d');
+        new Chart(ctxAcademic, {
+            type: 'radar',
+            data: {
+                labels: ['الشراكات', 'ارتباط بالخبراء', 'نشاط اللجان', 'التنافسية', 'الفرص'],
+                datasets: [{
+                    label: 'الوضع التقليدي',
+                    data: [30, 20, 40, 30, 50],
+                    fill: true,
+                    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+                    borderColor: '#94a3b8',
+                    pointBackgroundColor: '#94a3b8',
+                }, {
+                    label: 'رؤية 2026',
+                    data: [90, 85, 95, 80, 90],
+                    fill: true,
+                    backgroundColor: 'rgba(251, 191, 36, 0.2)',
+                    borderColor: '#fbbf24',
+                    pointBackgroundColor: '#fbbf24',
+                    pointBorderColor: '#fff',
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { color: 'rgba(255, 255, 255, 0.2)' },
+                        grid: { color: 'rgba(255, 255, 255, 0.2)' },
+                        pointLabels: { color: 'white', font: { size: 12 } },
+                        ticks: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // --- 3. Commitment Toggle Logic ---
+        const toggle = document.getElementById('election-toggle');
+        const labelWin = document.getElementById('label-win');
+        const labelLose = document.getElementById('label-lose');
+        const resultTitle = document.getElementById('result-title');
+        const resultDesc = document.getElementById('result-desc');
+        const resultBox = document.getElementById('result-box');
+
+        // Set initial state (Win)
+        toggle.checked = true;
+
+        toggle.addEventListener('change', function() {
+            if (this.checked) {
+                // Winning State
+                labelWin.classList.remove('text-gray-400');
+                labelWin.classList.add('text-deepBlue');
+                labelLose.classList.add('text-gray-400');
+                labelLose.classList.remove('text-red-500'); // Assuming red for lose focus if needed
+                
+                resultBox.style.borderColor = '#1e3a8a'; // Deep Blue
+                resultTitle.innerText = "النتيجة: تنفيذ المشروع";
+                resultDesc.innerText = "سأقوم بتنفيذ الخطة بنفسي وبصلاحيات كاملة لضمان أقصى سرعة وكفاءة.";
+            } else {
+                // Losing State
+                labelWin.classList.add('text-gray-400');
+                labelWin.classList.remove('text-deepBlue');
+                labelLose.classList.remove('text-gray-400');
+                labelLose.classList.add('text-gray-800');
+                
+                resultBox.style.borderColor = '#fbbf24'; // Gold
+                resultTitle.innerText = "النتيجة: تسليم المشروع";
+                resultDesc.innerText = "سأسلم المخطط كاملاً للهيئة الفائزة لتبدأ التطبيق فوراً. الرؤية ستنفذ بيدي أو بيد غيري.";
+            }
+        });
+    </script>
+    
+    <!-- Custom CSS for Toggle Switch visual adjustment -->
+    <style>
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #1e3a8a;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #1e3a8a;
+        }
+        .toggle-label {
+            width: 3.5rem; /* w-14 */
+        }
+        .toggle-checkbox {
+            right: auto; 
+        }
+    </style>
+</body>
+</html>
